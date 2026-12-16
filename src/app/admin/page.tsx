@@ -45,6 +45,7 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [selectedImageName, setSelectedImageName] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -101,19 +102,27 @@ export default function Admin() {
   function resetForm() {
     setEditingId(null);
     setForm(emptyForm);
+    setSelectedImageName("");
   }
 
   async function uploadImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    setSelectedImageName(file.name);
     if (!file.type.startsWith("image/")) {
       setError("Please select an image file.");
       return;
     }
     setBusy(true);
     setError("");
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setError("Your session has expired. Please sign in again.");
+      setBusy(false);
+      return;
+    }
     const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "-");
-    const path = `admin/tours/${Date.now()}-${safeName}`;
+    const path = `${user.id}/admin-tours/${Date.now()}-${safeName}`;
     const { error: uploadError } = await supabase.storage
       .from("ultimate-expedition-media").upload(path, file, { upsert: false });
     if (uploadError) {
@@ -124,7 +133,6 @@ export default function Admin() {
       setMessage("Image uploaded. Save the package to keep the image attached.");
     }
     setBusy(false);
-    event.target.value = "";
   }
 
   async function saveTour(event: FormEvent<HTMLFormElement>) {
@@ -212,6 +220,7 @@ export default function Admin() {
           <label className="admin-label admin-wide">Description<textarea className="field" rows={4} value={form.description} onChange={e => updateField("description", e.target.value)} placeholder="Describe the experience, inclusions and highlights…" /></label>
           <div className="admin-label admin-wide">Package photo
             <input className="field" type="file" accept="image/*" onChange={uploadImage} />
+            {selectedImageName && <p className="muted" role="status">Selected photo: {selectedImageName}</p>}
             <input className="field" value={form.image_url} onChange={e => updateField("image_url", e.target.value)} placeholder="Or paste an image URL" />
             {form.image_url && <img className="admin-image-preview" src={form.image_url} alt="Tour package preview" />}
           </div>
