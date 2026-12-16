@@ -1,0 +1,2 @@
+import Header from "@/components/Header";
+export default function Community(){return <><Header/><main className="container section"><div className="eyebrow" style={{color:"#98702b"}}>Traveller community</div><h1>Stories from the journey</h1><p className="muted">Registered travellers will be able to share photos, videos, experiences and testimonials here. Community publishing and moderation are the next build stage.</p></main></>}
