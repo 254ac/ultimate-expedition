@@ -32,7 +32,6 @@ export default async function Home() {
     .eq("published", true)
     .order("created_at", { ascending: false })
     .limit(6);
-
   if (tourError) console.error("Homepage tours error:", tourError.message);
   tours = tourData ?? [];
 
@@ -41,7 +40,6 @@ export default async function Home() {
     .select("id,content,media_url,media_type,created_at")
     .order("created_at", { ascending: false })
     .limit(6);
-
   if (storyError) console.error("Homepage stories error:", storyError.message);
   stories = storyData ?? [];
 
@@ -64,7 +62,7 @@ export default async function Home() {
           <p className="muted">Explore handpicked journeys across Kenya. More experiences are added by our team regularly.</p>
           {tours.length ? (
             <div className="cards">
-              {tours.map((tour) => (
+              {tours.map(tour => (
                 <article className="card" key={tour.id}>
                   {tour.image_url && <img src={tour.image_url} alt={tour.title} />}
                   <div className="card-body">
@@ -78,12 +76,7 @@ export default async function Home() {
                 </article>
               ))}
             </div>
-          ) : (
-            <div className="card card-body" style={{ marginTop: 24 }}>
-              <h3>Our expeditions are being prepared.</h3>
-              <p className="muted">Tour packages published by the administrator will appear here.</p>
-            </div>
-          )}
+          ) : <div className="card card-body" style={{ marginTop: 24 }}><h3>Our expeditions are being prepared.</h3><p className="muted">Tour packages published by the administrator will appear here.</p></div>}
         </section>
 
         <section className="section" id="stories">
@@ -91,30 +84,18 @@ export default async function Home() {
           <h2>Stories from the journey</h2>
           <p className="muted">Real moments and experiences shared by the Ultimate Expedition community.</p>
           {stories.length ? (
-            <div className="cards">
-              {stories.map((story) => (
-                <article className="card" key={story.id}>
-                  {story.media_url && story.media_type === "video" && (
-                    <video src={story.media_url} controls playsInline style={{ width: "100%", maxHeight: 320, objectFit: "contain", background: "#111" }} />
-                  )}
-                  {story.media_url && story.media_type !== "video" && (
-                    <img src={story.media_url} alt="Traveller shared experience" style={{ width: "100%", maxHeight: 320, objectFit: "contain", objectPosition: "center", background: "#111" }} />
-                  )}
-                  <div className="card-body">
-                    {story.content && <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7 }}>{story.content}</p>}
-                    <p className="muted" style={{ fontSize: 12 }}>{new Date(story.created_at).toLocaleDateString()}</p>
-                  </div>
+            <div className="home-stories">
+              {stories.map(story => (
+                <article className="home-story" key={story.id}>
+                  {story.content && <p className="home-story-text">{story.content}</p>}
+                  {story.media_url && story.media_type === "video" && <video className="home-story-media" src={story.media_url} controls playsInline />}
+                  {story.media_url && story.media_type !== "video" && <img className="home-story-media" src={story.media_url} alt="Photo shared by a traveller" />}
+                  <p className="muted home-story-date">{new Date(story.created_at).toLocaleDateString()}</p>
                 </article>
               ))}
             </div>
-          ) : (
-            <div className="card card-body" style={{ marginTop: 24 }}>
-              <p className="muted">Traveller stories will appear here when the community shares them.</p>
-            </div>
-          )}
-          <div style={{ marginTop: 24 }}>
-            <Link className="btn btn-dark" href="/community">View all stories and share yours</Link>
-          </div>
+          ) : <div className="card card-body" style={{ marginTop: 24 }}><p className="muted">Traveller stories will appear here when the community shares them.</p></div>}
+          <div style={{ marginTop: 24 }}><Link className="btn btn-dark" href="/community">View all stories and share yours</Link></div>
         </section>
 
         <section className="section" id="about">
@@ -124,7 +105,6 @@ export default async function Home() {
           <Link className="btn btn-dark" href="/community">Explore traveller stories</Link>
         </section>
       </main>
-
       <footer className="footer">
         <div className="container">
           <strong>ULTIMATE EXPEDITION</strong>
