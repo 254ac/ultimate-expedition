@@ -12,6 +12,7 @@ export default function Login() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -34,6 +35,20 @@ export default function Login() {
     router.refresh();
   }
 
+  async function sendPasswordReset() {
+    if (!email.trim()) {
+      setMessage("Enter your administrator email address first.");
+      return;
+    }
+    setResetBusy(true);
+    setMessage("");
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setMessage(error ? error.message : "If this email belongs to an account, a password reset link has been sent. Check your inbox and spam folder.");
+    setResetBusy(false);
+  }
+
   return (
     <main className="auth-shell">
       <section className="auth-panel">
@@ -48,6 +63,7 @@ export default function Login() {
           <input id="login-password" className="field" type="password" required placeholder="Your password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
           <button className="btn btn-dark" disabled={busy}>{busy ? "Signing in..." : adminMode ? "Sign in as administrator" : "Sign in"}</button>
         </form>
+        {adminMode && <button className="text-action" type="button" disabled={resetBusy} onClick={sendPasswordReset}>{resetBusy ? "Sending reset link..." : "Forgot administrator password?"}</button>}
         {message && <p className="auth-message" role="status" aria-live="polite">{message}</p>}
         {!adminMode ? <p className="auth-switch">New to Ultimate Expedition? <Link href="/register">Create an account</Link></p> : null}
         <button className="text-action" type="button" onClick={() => { setAdminMode(!adminMode); setMessage(""); }}>{adminMode ? "Traveller sign in" : "Administrator sign in"}</button>
