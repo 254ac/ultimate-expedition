@@ -14,10 +14,11 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!active) return;
       if (!user && !isPublic) { router.replace("/login"); return; }
-      if (user && isPublic) {
+      if (user) {
         const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-        router.replace(profile?.role === "admin" ? "/admin" : "/");
-        return;
+        if (!active) return;
+        if (pathname.startsWith("/admin") && profile?.role !== "admin") { router.replace("/"); return; }
+        if (isPublic) { router.replace(profile?.role === "admin" ? "/admin" : "/"); return; }
       }
       setChecking(false);
     };
