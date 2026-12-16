@@ -1,4 +1,5 @@
 "use client";
+
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -10,49 +11,47 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [adminMode, setAdminMode] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMessage("");
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (error) {
-      setMessage(error.message);
+    if (error || !data.user) {
+      setMessage(error?.message || "Unable to sign in. Please try again.");
       setBusy(false);
       return;
     }
-
-    if (data.user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", data.user.id)
-        .maybeSingle();
-
-      setMessage("Login successful. Redirecting...");
-      router.replace(profile?.role === "admin" ? "/admin" : "/");
-      router.refresh();
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+    if (adminMode && profile?.role !== "admin") {
+      await supabase.auth.signOut();
+      setMessage("This account does not have administrator access.");
+      setBusy(false);
       return;
     }
-
-    setMessage("Login completed, but we could not identify your account. Please try again.");
-    setBusy(false);
+    router.replace(profile?.role === "admin" ? "/admin" : "/");
+    router.refresh();
   }
 
   return (
-    <main className="container section">
-      <Link className="brand" href="/">ULTIMATE EXPEDITION</Link>
-      <h1>Welcome back</h1>
-      <p className="muted">Sign in to manage your bookings and travel stories.</p>
-      <form className="form" onSubmit={submit}>
-        <input className="field" type="email" required placeholder="Email address" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-        <input className="field" type="password" required placeholder="Password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
-        <button className="btn btn-dark" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
-      </form>
-      {message && <p role="status" aria-live="polite">{message}</p>}
-      <p className="muted">New here? <Link href="/register" style={{ textDecoration: "underline" }}>Create an account</Link></p>
-      <p className="muted"><Link href="/" style={{ textDecoration: "underline" }}>Back to homepage</Link></p>
+    <main className="auth-shell">
+      <section className="auth-panel">
+        <Link className="brand" href="/">ULTIMATE <span style={{ color: "#c79b43" }}>EXPEDITION</span></Link>
+        <div className="eyebrow auth-eyebrow">Discover. Explore. Experience.</div>
+        <h1>{adminMode ? "Administrator sign in" : "Welcome back"}</h1>
+        <p className="muted">{adminMode ? "Secure access for the site administrator." : "Sign in to continue to your private expedition space."}</p>
+        <form className="form auth-form" onSubmit={submit}>
+          <label className="field-label" htmlFor="login-email">Email address</label>
+          <input id="login-email" className="field" type="email" required placeholder="you@example.com" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+          <label className="field-label" htmlFor="login-password">Password</label>
+          <input id="login-password" className="field" type="password" required placeholder="Your password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
+          <button className="btn btn-dark" disabled={busy}>{busy ? "Signing in..." : adminMode ? "Sign in as administrator" : "Sign in"}</button>
+        </form>
+        {message && <p className="auth-message" role="status" aria-live="polite">{message}</p>}
+        {!adminMode ? <p className="auth-switch">New to Ultimate Expedition? <Link href="/register">Create an account</Link></p> : null}
+        <button className="text-action" type="button" onClick={() => { setAdminMode(!adminMode); setMessage(""); }}>{adminMode ? "Traveller sign in" : "Administrator sign in"}</button>
+      </section>
     </main>
   );
 }
