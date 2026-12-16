@@ -1,0 +1,130 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Header from "@/components/Header";
+import { supabase } from "@/lib/supabase";
+
+type Tour = {
+  id: string;
+  title: string;
+  destination: string;
+  description: string | null;
+  price: number;
+  duration: string | null;
+  image_url: string | null;
+};
+
+export default function BookingPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const [tour, setTour] = useState<Tour | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [travelDate, setTravelDate] = useState("");
+  const [guests, setGuests] = useState(1);
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadTour() {
+      const { data, error } = await supabase
+        .from("tour_packages")
+        .select("id,title,destination,description,price,duration,image_url")
+        .eq("id", params.id)
+        .eq("published", true)
+        .single();
+      if (error || !data) setError("This tour could not be found or is no longer available.");
+      else setTour(data as Tour);
+      setLoading(false);
+    }
+    if (params.id) loadTour();
+  }, [params.id]);
+
+  const total = tour ? Number(tour.price) * guests : 0;
+
+  async function submitBooking(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    if (!tour || !travelDate || !phone.trim()) {
+      setError("Please enter your travel date and M-Pesa phone number.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) {
+        router.push("/login");
+        return;
+      }
+      const { data: booking, error: bookingError } = await supabase
+        .from("bookings")
+        .insert({
+          tourist_id: user.id,
+          package_id: tour.id,
+          travel_date: travelDate,
+          guests,
+          total_amount: total,
+          phone: phone.trim(),
+          payment_status: "pending",
+        })
+        .select("id")
+        .single();
+      if (bookingError || !booking) throw new Error(bookingError?.message || "Could not create your booking.");
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Your login session has expired. Please sign in again.");
+
+      const response = await fetch("/api/mpesa/stkpush", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ bookingId: booking.id, phone }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not start M-Pesa payment.");
+      setMessage("Booking created. An M-Pesa payment prompt has been sent to your phone. Enter your PIN to complete payment.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Header />
+      <main className="container" style={{ paddingTop: 42, paddingBottom: 70, maxWidth: 820 }}>
+        <div className="eyebrow" style={{ color: "#98702b" }}>Reserve your adventure</div>
+        <h1 style={{ marginTop: 8 }}>Book this expedition</h1>
+        {loading ? <p className="muted">Loading tour details…</p> : error && !tour ? <div className="card card-body"><p>{error}</p><button className="btn btn-dark" onClick={() => router.push("/")}>Back to tours</button></div> : tour ? (
+          <div className="card card-body" style={{ marginTop: 22 }}>
+            {tour.image_url && <img src={tour.image_url} alt={tour.title} style={{ width: "100%", maxHeight: 300, objectFit: "contain", background: "#f5f1e8", borderRadius: 12 }} />}
+            <div className="eyebrow" style={{ color: "#98702b", marginTop: 16 }}>{tour.destination}</div>
+            <h2>{tour.title}</h2>
+            {tour.description && <p className="muted">{tour.description}</p>}
+            {tour.duration && <p className="muted">Duration: {tour.duration}</p>}
+            <p className="price">KES {Number(tour.price).toLocaleString()} per person</p>
+            <form onSubmit={submitBooking} style={{ display: "grid", gap: 16, marginTop: 18 }}>
+              <label>Travel date<input required type="date" min={new Date().toISOString().slice(0, 10)} value={travelDate} onChange={e => setTravelDate(e.target.value)} /></label>
+              <label>Number of guests<input required type="number" min="1" max="30" value={guests} onChange={e => setGuests(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} /></label>
+              <label>M-Pesa phone number<input required type="tel" placeholder="0712345678" value={phone} onChange={e => setPhone(e.target.value)} /></label>
+              <div style={{ padding: 16, borderRadius: 12, background: "rgba(152,112,43,.10)" }}>
+                <span className="muted">Total amount</span>
+                <h2 style={{ margin: "4px 0" }}>KES {total.toLocaleString()}</h2>
+              </div>
+              {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
+              {message && <p role="status" style={{ color: "#24733c" }}>{message}</p>}
+              <button className="btn btn-dark" type="submit" disabled={busy}>{busy ? "Processing…" : "Book and pay with M-Pesa"}</button>
+              <p className="muted" style={{ fontSize: 13 }}>Your booking will remain unpaid until Safaricom confirms the payment.</p>
+            </form>
+          </div>
+        ) : null}
+      </main>
+    </>
+  );
+}
