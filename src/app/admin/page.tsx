@@ -41,7 +41,8 @@ export default function Admin() {
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState("");
-  const [tours, setTours] = useState<Tour[]>([]);\n  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [tours, setTours] = useState<Tour[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [form, setForm] = useState<TourForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -174,7 +175,11 @@ export default function Admin() {
     setBusy(false);
   }
 
-  async function updateBookingStatus(booking: Booking, status: "paid" | "rejected") {\n    const { error: updateError } = await supabase.rpc("admin_update_booking_payment_status", { p_booking_id: booking.id, p_status: status });\n    if (updateError) setError("Could not update booking: " + updateError.message);\n    else { setBookings(current => current.map(item => item.id === booking.id ? { ...item, payment_status: status } : item)); setMessage(`Booking marked ${status}.`); }\n  }
+  async function updateBookingStatus(booking: Booking, status: "paid" | "rejected") {
+    const { error: updateError } = await supabase.rpc("admin_update_booking_payment_status", { p_booking_id: booking.id, p_status: status });
+    if (updateError) setError("Could not update booking: " + updateError.message);
+    else { setBookings(current => current.map(item => item.id === booking.id ? { ...item, payment_status: status } : item)); setMessage(`Booking marked ${status}.`); }
+  }
 
   async function togglePublished(tour: Tour) {
     setError("");
