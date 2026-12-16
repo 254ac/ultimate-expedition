@@ -1,0 +1,10 @@
+"use client";
+import Header from "@/components/Header";
+import { FormEvent, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+export default function ProfileSettings() {
+  const [name,setName]=useState(""); const [phone,setPhone]=useState(""); const [email,setEmail]=useState(""); const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
+  useEffect(()=>{(async()=>{const{data:{user}}=await supabase.auth.getUser();if(!user)return;setEmail(user.email??"");const{data}=await supabase.from("profiles").select("full_name,phone").eq("id",user.id).maybeSingle();setName(data?.full_name??user.user_metadata?.full_name??"");setPhone(data?.phone??user.user_metadata?.phone??"");})();},[]);
+  async function save(e:FormEvent){e.preventDefault();setBusy(true);setMessage("");const{data:{user}}=await supabase.auth.getUser();if(!user){setMessage("Please sign in again.");setBusy(false);return;}const{error}=await supabase.from("profiles").update({full_name:name,phone}).eq("id",user.id);setMessage(error?error.message:"Your profile has been updated.");setBusy(false);}
+  return <><Header/><main className="container section"><div className="eyebrow" style={{color:"#98702b"}}>Account settings</div><h1>My profile</h1><p className="muted">Update the details connected to your traveller account.</p><form className="form profile-form" onSubmit={save}><label className="field-label" htmlFor="profile-name">Full name</label><input id="profile-name" className="field" value={name} onChange={e=>setName(e.target.value)} required/><label className="field-label" htmlFor="profile-email">Email address</label><input id="profile-email" className="field" value={email} disabled/><label className="field-label" htmlFor="profile-phone">Phone number</label><input id="profile-phone" className="field" value={phone} onChange={e=>setPhone(e.target.value)}/><button className="btn btn-dark" disabled={busy}>{busy?"Saving...":"Save profile"}</button>{message&&<p role="status">{message}</p>}</form></main></>;
+}
