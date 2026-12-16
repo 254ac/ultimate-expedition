@@ -23,17 +23,22 @@ export async function POST(request: NextRequest) {
     const db = supabaseAdmin();
     const { data: booking, error: bookingError } = await db
       .from("bookings")
-      .select("id,user_id,amount,payment_status")
+      .select("id,tourist_id,total_amount,payment_status")
       .eq("id", bookingId)
-      .eq("user_id", user.id)
+      .eq("tourist_id", user.id)
       .single();
     if (bookingError || !booking) return NextResponse.json({ error: "Booking not found for this account." }, { status: 404 });
     if (booking.payment_status === "paid") return NextResponse.json({ error: "This booking is already paid." }, { status: 409 });
 
-    const amount = Math.round(Number(booking.amount));
+    const amount = Math.round(Number(booking.total_amount));
     if (!Number.isSafeInteger(amount) || amount < 1) return NextResponse.json({ error: "The booking amount is invalid." }, { status: 400 });
-    const phone = normalizeKenyanPhone(String(body.phone || ""));
-    const timestamp = new Date().toISOString().replace(/\\D/g, "").slice(0, 14);
+    let phone: string;
+    try {
+      phone = normalizeKenyanPhone(String(body.phone || ""));
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : "Invalid phone number." }, { status: 400 });
+    }
+    const timestamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
     const shortcode = process.env.MPESA_SHORTCODE!;
     const callbackUrl = process.env.MPESA_CALLBACK_URL!;
     if (!shortcode || !process.env.MPESA_PASSKEY || !callbackUrl) {
@@ -71,7 +76,7 @@ export async function POST(request: NextRequest) {
       mpesa_merchant_request_id: result.MerchantRequestID || null,
       mpesa_result_code: null,
       mpesa_result_description: "STK Push sent; awaiting customer confirmation.",
-    }).eq("id", booking.id);
+    }).eq("id", booking.id).eq("tourist_id", user.id);
     if (saveError) throw saveError;
 
     return NextResponse.json({ success: true, message: "M-Pesa prompt sent. Enter your PIN on your phone to complete payment." });
