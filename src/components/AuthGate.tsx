@@ -3,7 +3,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-const publicPaths = ["/login", "/register"];
+const publicPaths = ["/login", "/register", "/reset-password"];
 
 function BrandLoader() {
   return (
@@ -33,7 +33,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
         if (!active) return;
         if (pathname.startsWith("/admin") && profile?.role !== "admin") { router.replace("/"); return; }
-        if (isPublic) { router.replace(profile?.role === "admin" ? "/admin" : "/"); return; }
+        if (isPublic && pathname !== "/reset-password") { router.replace(profile?.role === "admin" ? "/admin" : "/"); return; }
       }
       setChecking(false);
     };
