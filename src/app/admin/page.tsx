@@ -15,7 +15,7 @@ type Tour = {
   published: boolean;
 };
 
-type TourForm = {
+type Booking = { id: string; travel_date: string; guests: number; total_amount: number; payment_status: string; payment_reference: string | null; phone: string | null; created_at: string; };\n\ntype TourForm = {
   title: string;
   destination: string;
   description: string;
@@ -39,7 +39,7 @@ export default function Admin() {
   const [checking, setChecking] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState("");
-  const [tours, setTours] = useState<Tour[]>([]);
+  const [tours, setTours] = useState<Tour[]>([]);\n  const [bookings, setBookings] = useState<Booking[]>([]);
   const [form, setForm] = useState<TourForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -172,7 +172,7 @@ export default function Admin() {
     setBusy(false);
   }
 
-  async function togglePublished(tour: Tour) {
+  async function updateBookingStatus(booking: Booking, status: "paid" | "rejected") {\n    const { error: updateError } = await supabase.from("bookings").update({ payment_status: status }).eq("id", booking.id);\n    if (updateError) setError("Could not update booking: " + updateError.message);\n    else { setBookings(current => current.map(item => item.id === booking.id ? { ...item, payment_status: status } : item)); setMessage(`Booking marked ${status}.`); }\n  }\n\n  async function togglePublished(tour: Tour) {
     setError("");
     const { error: updateError } = await supabase
       .from("tour_packages").update({ published: !tour.published }).eq("id", tour.id);
@@ -209,6 +209,25 @@ export default function Admin() {
 
       {message && <p className="admin-success" role="status">{message}</p>}
       {error && <p className="auth-message" role="alert">{error}</p>}
+
+      <section className="admin-panel" id="bookings">
+        <div className="admin-section-title"><div><span className="eyebrow" style={{ color: "#98702b" }}>Customer reservations</span><h2>Bookings &amp; payment verification <span className="admin-count">{bookings.length}</span></h2></div></div>
+        {bookings.length === 0 ? <p className="muted">No bookings yet.</p> : <div className="admin-tour-list">{bookings.map(booking => (
+          <article className="admin-tour" key={booking.id}>
+            <div className="admin-tour-info" style={{ gridColumn: "1 / -1" }}>
+              <h3>Booking {booking.id.slice(0, 8).toUpperCase()}</h3>
+              <p className="muted">Travel date: {booking.travel_date} · Guests: {booking.guests} · Phone: {booking.phone || "Not supplied"}</p>
+              <strong className="price">KES {Number(booking.total_amount).toLocaleString()}</strong>
+              <p>M-Pesa code: <strong>{booking.payment_reference || "Not submitted yet"}</strong></p>
+              <span className="admin-status draft">{booking.payment_status}</span>
+              {booking.payment_reference && booking.payment_status !== "paid" && booking.payment_status !== "rejected" && <div className="admin-tour-actions" style={{ marginTop: 12 }}>
+                <button className="btn btn-dark" type="button" onClick={() => updateBookingStatus(booking, "paid")}>Confirm payment</button>
+                <button className="btn admin-delete" type="button" onClick={() => updateBookingStatus(booking, "rejected")}>Reject code</button>
+              </div>}
+            </div>
+          </article>
+        ))}</div>}
+      </section>
 
       <section className="admin-panel" id="package-form">
         <div className="admin-section-title"><div><span className="eyebrow" style={{ color: "#98702b" }}>Manage your catalogue</span><h2>{editingId ? "Edit tour package" : "Add a tour package"}</h2></div></div>
