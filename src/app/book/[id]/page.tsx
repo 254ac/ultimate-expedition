@@ -23,6 +23,8 @@ export default function BookingPage() {
   const [travelDate, setTravelDate] = useState("");
   const [guests, setGuests] = useState(1);
   const [phone, setPhone] = useState("");
+  const [transactionCode, setTransactionCode] = useState("");
+  const [createdBookingId, setCreatedBookingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -49,7 +51,7 @@ export default function BookingPage() {
     setError("");
     setMessage("");
     if (!tour || !travelDate || !phone.trim()) {
-      setError("Please enter your travel date and M-Pesa phone number.");
+      setError("Please enter your travel date and contact phone number.");
       return;
     }
     setBusy(true);
@@ -73,21 +75,8 @@ export default function BookingPage() {
         .select("id")
         .single();
       if (bookingError || !booking) throw new Error(bookingError?.message || "Could not create your booking.");
-
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Your login session has expired. Please sign in again.");
-
-      const response = await fetch("/api/mpesa/stkpush", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ bookingId: booking.id, phone }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not start M-Pesa payment.");
-      setMessage("Booking created. An M-Pesa payment prompt has been sent to your phone. Enter your PIN to complete payment.");
+      setCreatedBookingId(booking.id);
+      setMessage("Your booking has been saved. Send the payment to the number below, then enter your M-Pesa transaction code.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
@@ -112,15 +101,20 @@ export default function BookingPage() {
             <form onSubmit={submitBooking} style={{ display: "grid", gap: 16, marginTop: 18 }}>
               <label>Travel date<input required type="date" min={new Date().toISOString().slice(0, 10)} value={travelDate} onChange={e => setTravelDate(e.target.value)} /></label>
               <label>Number of guests<input required type="number" min="1" max="30" value={guests} onChange={e => setGuests(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} /></label>
-              <label>M-Pesa phone number<input required type="tel" placeholder="0712345678" value={phone} onChange={e => setPhone(e.target.value)} /></label>
+              <label>Your contact phone number<input required type="tel" placeholder="0712345678" value={phone} onChange={e => setPhone(e.target.value)} /></label>
               <div style={{ padding: 16, borderRadius: 12, background: "rgba(152,112,43,.10)" }}>
                 <span className="muted">Total amount</span>
                 <h2 style={{ margin: "4px 0" }}>KES {total.toLocaleString()}</h2>
               </div>
               {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
               {message && <p role="status" style={{ color: "#24733c" }}>{message}</p>}
-              <button className="btn btn-dark" type="submit" disabled={busy}>{busy ? "Processing…" : "Book and pay with M-Pesa"}</button>
-              <p className="muted" style={{ fontSize: 13 }}>Your booking will remain unpaid until Safaricom confirms the payment.</p>
+              {!createdBookingId && <button className="btn btn-dark" type="submit" disabled={busy}>{busy ? "Saving booking…" : "Create booking"}</button>}
+              <p className="muted" style={{ fontSize: 13 }}>After saving your booking, send KES {total.toLocaleString()} to M-Pesa Send Money number +25496710100. Confirm the recipient is Alex Charo.</p>
+              {createdBookingId && <div style={{ display: "grid", gap: 12, padding: 16, border: "1px solid #d8c9a7", borderRadius: 12 }}>
+                <strong>Submit your M-Pesa transaction code</strong>
+                <label>Transaction code<input required value={transactionCode} onChange={e => setTransactionCode(e.target.value.toUpperCase())} placeholder="e.g. QAB12CDEFG" /></label>
+                <button className="btn btn-dark" type="button" disabled={busy} onClick={submitTransactionCode}>{busy ? "Submitting…" : "Submit payment code"}</button>
+              </div>}
             </form>
           </div>
         ) : null}
