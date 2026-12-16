@@ -9,3 +9,5 @@
 html[data-theme="dark"] body{background:#101a15;color:#edf2ec}html[data-theme="dark"] .settings-menu,html[data-theme="dark"] .menu-toggle{background:#1b2b22;color:#edf2ec;border-color:#34483b}html[data-theme="dark"] .settings-link:hover,html[data-theme="dark"] .settings-logout:hover{background:#263a2e}html[data-theme="dark"] .settings-control select{background:#1b2b22;color:#edf2ec;border-color:#43594a}
 @media(max-width:760px){.nav{align-items:center;padding:16px 0}.brand{font-size:17px}.cards{grid-template-columns:1fr}.home-stories{grid-template-columns:1fr}.hero{min-height:500px;border-radius:16px}.section{padding:52px 0}.settings-menu{right:0}.auth-panel{border-radius:18px}}
 @media(max-width:380px){.container{width:min(100% - 28px,1160px)}.brand{font-size:15px;letter-spacing:.04em}.menu-toggle{padding:9px 12px}}
+
+.profile-form{margin-top:24px}.profile-form .field:disabled{background:#f1f3ef;color:#78847a}
