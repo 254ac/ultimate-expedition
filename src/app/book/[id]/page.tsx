@@ -84,6 +84,28 @@ export default function BookingPage() {
     }
   }
 
+  async function submitTransactionCode() {
+    setError("");
+    setMessage("");
+    if (!createdBookingId || transactionCode.trim().length < 6) {
+      setError("Enter a valid M-Pesa transaction code.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: updateError } = await supabase
+        .from("bookings")
+        .update({ payment_reference: transactionCode.trim().toUpperCase() })
+        .eq("id", createdBookingId);
+      if (updateError) throw updateError;
+      setMessage("Payment code submitted. Our team will verify it and update your booking.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not submit payment code. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <Header />
