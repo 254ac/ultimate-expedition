@@ -5,27 +5,13 @@ import { supabase } from "@/lib/supabase";
 
 const publicPaths = ["/login", "/register"];
 
-function WildlifeLoader() {
+function BrandLoader() {
   return (
-    <main className="wildlife-loader" role="status" aria-label="Loading Ultimate Expedition">
-      <div className="safari-sky">
-        <span className="loader-sun" />
-        <span className="loader-cloud cloud-one" />
-        <span className="loader-cloud cloud-two" />
-        <div className="loader-hills" />
-        <div className="loader-acacia acacia-one"><i /><b /></div>
-        <div className="loader-acacia acacia-two"><i /><b /></div>
-        <div className="wildlife-crossing" aria-hidden="true">
-          <span className="wildlife-animal animal-elephant">🐘</span>
-          <span className="wildlife-animal animal-zebra">🦓</span>
-          <span className="wildlife-animal animal-giraffe">🦒</span>
-        </div>
-        <div className="loader-grass" />
-      </div>
-      <div className="loader-caption">
-        <div className="loader-brand">ULTIMATE <span>EXPEDITION</span></div>
-        <p>Preparing your next adventure</p>
-        <div className="loader-progress"><span /></div>
+    <main className="brand-loader" role="status" aria-label="Loading Ultimate Expedition">
+      <div className="brand-loader-wordmark">
+        <span className="brand-word brand-ultimate">ultimate</span>
+        <span className="brand-word brand-expedition">expedition</span>
+        <span className="brand-loader-orbit" aria-hidden="true" />
       </div>
     </main>
   );
@@ -56,6 +42,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [pathname, isPublic, router]);
 
-  if (checking) return <WildlifeLoader />;
+  if (checking) return <BrandLoader />;
   return <>{children}</>;
 }
