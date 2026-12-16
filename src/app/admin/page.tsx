@@ -172,7 +172,7 @@ export default function Admin() {
     setBusy(false);
   }
 
-  async function updateBookingStatus(booking: Booking, status: "paid" | "rejected") {\n    const { error: updateError } = await supabase.from("bookings").update({ payment_status: status }).eq("id", booking.id);\n    if (updateError) setError("Could not update booking: " + updateError.message);\n    else { setBookings(current => current.map(item => item.id === booking.id ? { ...item, payment_status: status } : item)); setMessage(`Booking marked ${status}.`); }\n  }\n\n  async function togglePublished(tour: Tour) {
+  async function updateBookingStatus(booking: Booking, status: "paid" | "rejected") {\n    const { error: updateError } = await supabase.rpc("admin_update_booking_payment_status", { p_booking_id: booking.id, p_status: status });\n    if (updateError) setError("Could not update booking: " + updateError.message);\n    else { setBookings(current => current.map(item => item.id === booking.id ? { ...item, payment_status: status } : item)); setMessage(`Booking marked ${status}.`); }\n  }\n\n  async function togglePublished(tour: Tour) {
     setError("");
     const { error: updateError } = await supabase
       .from("tour_packages").update({ published: !tour.published }).eq("id", tour.id);
